@@ -1,0 +1,334 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://vanguard.pipeline/schemas/simulation-package.schema.json",
+  "title": "Vanguard Simulation Package",
+  "description": "Data package for replaying flight recordings in simulation mode",
+  "type": "object",
+  "required": ["metadata", "sensors", "events"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "description": "Flight and pod metadata",
+      "required": ["version", "created_at", "flight_duration_sec", "start_time", "end_time"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "Schema version",
+          "const": "1.0"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp when package was created"
+        },
+        "pod_designation": {
+          "type": "string",
+          "description": "Pod identifier"
+        },
+        "pod_version": {
+          "type": "string",
+          "description": "NAH backend version"
+        },
+        "camera_version": {
+          "type": "string",
+          "description": "Camera software version"
+        },
+        "runtime_hours": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Total pod runtime hours"
+        },
+        "bore_sight": {
+          "type": "array",
+          "description": "Bore sight offsets [horizontal_clicks, vertical_clicks]",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "flight_duration_sec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Total flight duration in seconds"
+        },
+        "start_time": {
+          "type": "number",
+          "description": "Unix timestamp (seconds) of first sensor reading"
+        },
+        "end_time": {
+          "type": "number",
+          "description": "Unix timestamp (seconds) of last sensor reading"
+        },
+        "ppm_alarm_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "description": "PPM threshold that triggers visual/audio alarms during recording"
+        },
+        "ppm_noise_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "description": "PPM values below this threshold are filtered as noise"
+        },
+        "auto_threshold_enabled": {
+          "type": "boolean",
+          "description": "Whether automatic threshold calculation was enabled during recording"
+        },
+        "num_standard_deviations": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Number of standard deviations used for auto threshold calculation (if enabled)"
+        }
+      }
+    },
+    "sensors": {
+      "type": "object",
+      "description": "Time-series sensor data",
+      "required": ["gps", "rmld"],
+      "properties": {
+        "gps": {
+          "type": "array",
+          "description": "GPS position data (~1Hz)",
+          "items": {
+            "type": "object",
+            "required": ["ts", "lat", "lon", "alt", "status"],
+            "properties": {
+              "ts": {
+                "type": "number",
+                "description": "Unix timestamp (seconds)"
+              },
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90,
+                "description": "Latitude in degrees"
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180,
+                "description": "Longitude in degrees"
+              },
+              "alt": {
+                "type": "number",
+                "description": "Altitude MSL in meters"
+              },
+              "status": {
+                "type": "integer",
+                "enum": [0, 1, 2, 3],
+                "description": "0=OK, 1=No Fix, 2=Error, 3=Disconnected"
+              },
+              "speed_mph": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Speed in miles per hour"
+              }
+            }
+          }
+        },
+        "rmld": {
+          "type": "array",
+          "description": "RMLD methane sensor data (~10Hz)",
+          "items": {
+            "type": "object",
+            "required": ["ts", "ppm", "avg", "f1", "status"],
+            "properties": {
+              "ts": {
+                "type": "number",
+                "description": "Unix timestamp (seconds)"
+              },
+              "ppm": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Methane concentration in PPM-M"
+              },
+              "avg": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Moving average PPM-M (REQUIRED for alarm logic)"
+              },
+              "f1": {
+                "type": "number",
+                "description": "RMLD F1 sensor value (REQUIRED for methane detection)"
+              },
+              "status": {
+                "type": "integer",
+                "description": "0=OK, 1=Error, 2=Self Test, 4=Test Error, 8=Not Connected, 16=Stopped"
+              }
+            }
+          }
+        },
+        "rangefinder": {
+          "type": "array",
+          "description": "Rangefinder distance data (~1Hz)",
+          "items": {
+            "type": "object",
+            "required": ["ts", "dist_m"],
+            "properties": {
+              "ts": {
+                "type": "number",
+                "description": "Unix timestamp (seconds)"
+              },
+              "dist_m": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Distance to ground in meters (raw rangefinder reading)"
+              },
+              "calculated": {
+                "type": "boolean",
+                "description": "True if dist_m is calculated height above land (not raw rangefinder). Use this flag when raw rangefinder data is unavailable."
+              }
+            }
+          }
+        },
+        "gimbal": {
+          "type": "array",
+          "description": "Gimbal orientation data (~1Hz)",
+          "items": {
+            "type": "object",
+            "required": ["ts"],
+            "properties": {
+              "ts": {
+                "type": "number",
+                "description": "Unix timestamp (seconds)"
+              },
+              "imu_deg": {
+                "type": "number",
+                "description": "IMU roll angle in degrees"
+              },
+              "imu_pitch_deg": {
+                "type": "number",
+                "description": "IMU pitch angle in degrees"
+              },
+              "imu_yaw_deg": {
+                "type": "number",
+                "description": "IMU yaw angle in degrees"
+              },
+              "frame_deg": {
+                "type": "number",
+                "description": "Frame roll angle in degrees"
+              }
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "description": "Flight events and markers",
+      "properties": {
+        "poi": {
+          "type": "array",
+          "description": "Points of Interest (auto-captured high PPM readings)",
+          "items": {
+            "type": "object",
+            "required": ["ts", "lat", "lon", "alt", "ppm"],
+            "properties": {
+              "ts": {
+                "type": "number",
+                "description": "Unix timestamp (seconds)"
+              },
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "alt": {
+                "type": "number"
+              },
+              "ppm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "image": {
+                "type": "string",
+                "description": "Image filename (key in images object)"
+              }
+            }
+          }
+        },
+        "aoc": {
+          "type": "array",
+          "description": "Areas of Concern (manually marked by operator)",
+          "items": {
+            "type": "object",
+            "required": ["id", "ts", "lat", "lon", "alt"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "AOC identifier (e.g., 'AOC 1')"
+              },
+              "ts": {
+                "type": "number",
+                "description": "Unix timestamp (seconds)"
+              },
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "alt": {
+                "type": "number"
+              },
+              "checked_items": {
+                "type": "array",
+                "description": "Checklist items selected",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string",
+                "description": "Operator's description"
+              },
+              "images": {
+                "type": "array",
+                "description": "Image filenames (keys in images object)",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "segments": {
+          "type": "array",
+          "description": "Flight segments (for stop/resume recording)",
+          "items": {
+            "type": "object",
+            "required": ["start_ts", "end_ts"],
+            "properties": {
+              "start_ts": {
+                "type": "number",
+                "description": "Segment start timestamp (seconds)"
+              },
+              "end_ts": {
+                "type": "number",
+                "description": "Segment end timestamp (seconds)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "description": "Base64-encoded camera images",
+      "additionalProperties": {
+        "type": "string",
+        "contentEncoding": "base64",
+        "description": "Base64-encoded JPEG image"
+      }
+    }
+  }
+}

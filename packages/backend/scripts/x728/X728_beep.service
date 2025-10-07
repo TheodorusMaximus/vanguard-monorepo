@@ -1,0 +1,11 @@
+[Unit]
+Description=to give a friendly beep-beep!
+After=multi-user.target
+
+[Service]
+Type=simple
+User=nick
+ExecStart=python /home/nick/source/x728/beep.py
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Shutdown Button Monitor
+After=multi-user.target
+
+[Service]
+Type=simple
+User=nick
+ExecStart=python -u /home/nick/source/x728/detect_shutdown_button.py
+
+[Install]
+WantedBy=multi-user.target

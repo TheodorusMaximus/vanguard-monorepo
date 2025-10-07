@@ -1,0 +1,14 @@
+[Unit]
+Description=MJPEG Web Service to stream video on port 8091.
+After=multi-user.target
+
+[Service]
+Type=simple
+User=nick
+WorkingDirectory=/home/nick/vanguard
+ExecStart=/home/nick/vanguard/.venv/bin/python -m nah.tools.mjpeg_webserve
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,11 @@
+[Unit]
+Description=Auto Shutdown - UPS Shutdown Handler
+After=multi-user.target
+
+[Service]
+Type=simple
+User=nick
+ExecStart=/home/nick/vanguard/.venv/bin/python -u -m nah.tools.auto_shutdown
+
+[Install]
+WantedBy=multi-user.target

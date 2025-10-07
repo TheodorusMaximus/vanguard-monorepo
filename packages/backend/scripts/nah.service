@@ -1,0 +1,14 @@
+[Unit]
+Description=Vanguard NAH app.
+After=gps_time.service
+
+[Service]
+Type=simple
+User=nick
+WorkingDirectory=/home/nick/vanguard/nah
+Environment=PYTHONPATH=/usr/local/lib/python3/dist-packages
+ExecStart=/home/nick/vanguard/.venv/bin/python -m nah
+KillSignal=SIGINT
+
+[Install]
+WantedBy=gps_time.service

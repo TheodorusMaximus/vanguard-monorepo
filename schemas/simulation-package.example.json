@@ -1,0 +1,108 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "created_at": "2025-10-06T14:32:10Z",
+    "pod_designation": "Pod Alpha",
+    "pod_version": "1.6.1.dev1",
+    "camera_version": "1.2.3",
+    "runtime_hours": 245.7,
+    "bore_sight": [12, -3],
+    "flight_duration_sec": 300,
+    "start_time": 1728234000.0,
+    "end_time": 1728234300.0,
+    "ppm_alarm_threshold": 500,
+    "ppm_noise_threshold": 50,
+    "auto_threshold_enabled": false,
+    "num_standard_deviations": 2.5
+  },
+  "sensors": {
+    "gps": [
+      {
+        "ts": 1728234000.123,
+        "lat": 44.858749,
+        "lon": -93.661911,
+        "alt": 15.0,
+        "status": 0,
+        "speed_mph": 42.5
+      },
+      {
+        "ts": 1728234001.123,
+        "lat": 44.858850,
+        "lon": -93.662000,
+        "alt": 15.2,
+        "status": 0,
+        "speed_mph": 43.1
+      }
+    ],
+    "rmld": [
+      {
+        "ts": 1728234000.123,
+        "ppm": 1234.5,
+        "avg": 1200.3,
+        "f1": 10.23,
+        "status": 0
+      },
+      {
+        "ts": 1728234000.223,
+        "ppm": 1245.2,
+        "avg": 1205.1,
+        "f1": 10.25,
+        "status": 0
+      }
+    ],
+    "rangefinder": [
+      {
+        "ts": 1728234000.123,
+        "dist_m": 45.3
+      },
+      {
+        "ts": 1728234001.123,
+        "dist_m": 46.1
+      }
+    ],
+    "gimbal": [
+      {
+        "ts": 1728234000.123,
+        "imu_deg": 12.3456,
+        "imu_pitch_deg": -2.1234,
+        "imu_yaw_deg": 178.9012,
+        "frame_deg": 12.0000
+      }
+    ]
+  },
+  "events": {
+    "poi": [
+      {
+        "ts": 1728234100.123,
+        "lat": 44.859000,
+        "lon": -93.662500,
+        "alt": 15.5,
+        "ppm": 2456.7,
+        "image": "poi_01_1728234100123.jpg"
+      }
+    ],
+    "aoc": [
+      {
+        "id": "AOC 1",
+        "ts": 1728234150.123,
+        "lat": 44.859200,
+        "lon": -93.663000,
+        "alt": 15.8,
+        "checked_items": ["Leak Detected", "Requires Repair"],
+        "description": "Large methane plume near pipeline junction",
+        "images": ["aoc_1_1.jpg", "aoc_1_2.jpg"]
+      }
+    ],
+    "segments": [
+      {
+        "start_ts": 1728234000.0,
+        "end_ts": 1728234300.0
+      }
+    ]
+  },
+  "images": {
+    "poi_01_1728234100123.jpg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA...",
+    "aoc_1_1.jpg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA...",
+    "aoc_1_2.jpg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA..."
+  }
+}

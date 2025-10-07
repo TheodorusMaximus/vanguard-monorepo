@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>Vanguard Status View</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+    </head>
+    <body>
+        <div id="status-section">
+            <h2>
+                <div id="status-title"> Status Data </div>
+            </h2>
+
+            <h3>
+                <div id="status-status">
+                    Data should load within a few seconds.
+                </div>
+            </h3>
+
+            <table id="status-table">
+                <tr>
+                </tr>
+            </table>
+
+            <p>
+                <div id="status-runtime"> Runtime: Loading... </div>
+            </p>
+
+            <script>
+                let statusTitle = document.getElementById("status-title");
+                let statusRuntime = document.getElementById("status-runtime");
+                let statusStatus = document.getElementById("status-status");
+                let dataTable = document.getElementById("status-table");
+
+                let periodicStatusId = null;
+                function startPeriodicStatus() {
+                    const SENSOR_UPDATE_INTERVAL = 1000;
+                    if (periodicStatusId != null)
+                        return;
+                    periodicStatusId = setInterval(() => {
+                        fetch('sensors')
+                        .then(response => response.json())
+                        .then(data => {
+                            dataTable.innerHTML = "<tr><td><h3>Key</h3></td><td><h3>Value</h3></td></tr>"
+
+                            statusStatus.innerHTML = ""
+
+                            // Iterate through the properties of the JSON object
+                            for (let key in data) {
+                                let row = dataTable.insertRow();
+                                let keyCell = row.insertCell();
+                                let valueCell = row.insertCell();
+                                keyCell.innerHTML = key;
+                                switch (key) {
+                                    case 'gps_status':
+                                        switch (data[key]) {
+                                            case 0:
+                                                valueCell.innerHTML = 'Nominal (0)';
+                                                break;
+                                            case 1:
+                                                valueCell.innerHTML = '<div style=\"color:Red\">No Fix (1)</div>';
+                                                break;
+                                            case 3:
+                                                valueCell.innerHTML = '<div style=\"color:Red\">Disconnected (3)</div>';
+                                                break;
+                                            default:
+                                                valueCell.innerHTML = '<div style=\"color:Red\">Error (' + data[key] + ')</div>';
+                                        }
+                                        break;
+                                    case 'gas_status':
+                                        switch (data[key]) {
+                                            case 0:
+                                                valueCell.innerHTML = 'Nominal (0)';
+                                                break;
+                                            case 2:
+                                                valueCell.innerHTML = '<div style=\"color:Orange\">Running Self-Test (2)</div>';
+                                                break;
+                                            case 4:
+                                                valueCell.innerHTML = '<div style=\"color:Red\">Self-Test Error (4)</div>';
+                                                break;
+                                            case 8:
+                                                valueCell.innerHTML = '<div style=\"color:Red\">Sensor Disconnected (8)</div>';
+                                                break;
+                                            case 16:
+                                                valueCell.innerHTML = '<div style=\"color:Red\">Sensor Task Stopped (16)</div>';
+                                                break;
+                                            default:
+                                                valueCell.innerHTML = '<div style=\"color:Red\">Unspecified Error (' + data[key] + ')</div>';
+                                        }
+                                        break;
+                                    default:
+                                        valueCell.innerHTML = data[key];
+                                }
+                            }
+                        })
+                        .catch(error => {
+                            statusStatus.innerHTML = "<p style=\"color:Red\"><b>Error getting or displaying status!</b></p>"
+                        });
+                    }, SENSOR_UPDATE_INTERVAL);
+                }
+
+                let runtimeHoursUpdateError = false;
+                function getRuntimeHoursData() {
+                    fetch('version')
+                    .then(response => response.json())
+                    .then(data => {
+                        statusTitle.innerHTML = "Status Data - " + data['pod_designation'] + " v" + data['version'];
+                        statusRuntime.innerHTML = "Runtime: " + data['runtime_hours'].toFixed(2) + " hours";
+                        runtimeHoursUpdateError = false;
+                    })
+                    .catch(error => {
+                        if (runtimeHoursUpdateError == false) {
+                            statusRuntime.innerHTML =
+                                "<p style=\"color:Red\">Error updating runtime! (Previous state: "
+                                + statusRuntime.innerHTML
+                                + ")</p>";
+                            runtimeHoursUpdateError = true;
+                        }
+                    });
+                }
+
+                let periodicRuntimeHoursId = null;
+                function startPeriodicRuntimeHours() {
+                    const RUNTIME_UPDATE_INTERVAL = 36000;  /* One-hundredth of an hour */
+                    if (periodicRuntimeHoursId != null)
+                        return;
+
+                    getRuntimeHoursData();
+                    periodicRuntimeHoursId = setInterval(getRuntimeHoursData, RUNTIME_UPDATE_INTERVAL);
+                }
+
+                document.addEventListener('visibilitychange', function() {
+                    if (document.hidden) {
+                        clearInterval(periodicStatusId);
+                        periodicStatusId = null;
+                        clearInterval(periodicRuntimeHoursId);
+                        periodicRuntimeHoursId = null;
+                    } else {
+                        startPeriodicStatus();
+                        startPeriodicRuntimeHours();
+                    }
+                })
+
+                if (!document.hidden) {
+                    startPeriodicStatus();
+                    startPeriodicRuntimeHours();
+                }
+            </script>
+        </div>
+
+        <div id="laser-self-test-section">
+            <h2>Laser Self-Test</h2>
+
+            Press the following button to initate a self-test.
+            The status data should reflect the request in the <strong>gas_status</strong> field.
+
+            <div id="initiate-selftest"></div>
+            <div id="status-selftest" style="visibility: hidden;"></div>
+
+            <script>
+                let initiateSelfTest = document.getElementById("initiate-selftest")
+                let selftestStatus = document.getElementById("status-selftest");
+                const selftestButton = document.createElement('button');
+                selftestButton.innerHTML = 'Initiate Self-Test';
+                selftestButton.addEventListener('click', async () => {
+                    const REQUEST_ACCEPTED = 202;
+                    let response;
+                    selftestStatus.innerHTML = '';
+                    selftestStatus.style.visibility = 'visible';
+                    try {
+                        response = await fetch('init_selftest');
+                        //response = {'status': REQUEST_ACCEPTED};
+                    } catch (e) {
+                        if (e instanceof TypeError) {
+                            selftestStatus.append('Error sending request!');
+                            return;
+                        } else {
+                            throw e;
+                        }
+                    }
+
+                    if (response.status == REQUEST_ACCEPTED) {
+                        selftestStatus.append('Request Accepted');
+                    } else {
+                        selftestStatus.append('Unexpected response: ' + response.status);
+                    }
+                });
+                initiateSelfTest.appendChild(selftestButton);
+            </script>
+        </div>
+
+
+        <div id="reporting-data-section">
+            <h2>Reporting Data</h2>
+
+            <a href="report.zip">report.zip</a>: Downloads all previous report data and starts a new
+            session.<br>
+            <i>
+                Note: May take a few minutes.
+                Status data will pause while report.zip is being prepared.
+            </i>
+
+            <p>
+                <button type="button" onclick="delete_pod_data()" id="delete-data-button"
+                        style="background-color: red; color: white">
+                    PERMANENTLY DELETE DATA
+                </button>
+                <dialog id="data-deleted">
+                    <p>Data has been successfully deleted.</p>
+                    <button type="button" id="close-data-deleted">Close</button>
+                </dialog>
+                <dialog id="data-deleted-failed">
+                    <p>Data failed to be deleted.</p>
+                    <button type="button" id="close-data-failed-deleted">Close</button>
+                </dialog>
+                <script> <!-- Reporting Data script -->
+                    const data_deleted_success = document.getElementById("data-deleted")
+                    const data_deleted_failed = document.getElementById("data-deleted-failed")
+
+                    async function delete_pod_data() {
+                        const userConfirmed = confirm("Are you sure you want to PERMANENTLY DELETE the reporting data on the pod?")
+                        if (userConfirmed) {
+                            response = await fetch('delete_report_data');
+                            //response = {'status': 200};
+                            if (response['status'] == 200) {
+                                data_deleted_success.showModal();
+                            } else {
+                                data_deleted_failed.showModal();
+                            }
+                        }
+                    }
+
+                    document.getElementById("close-data-deleted").addEventListener("click", () => {
+                        data_deleted_success.close();
+                    })
+                    document.getElementById("close-data-failed-deleted").addEventListener("click", () => {
+                        data_deleted_failed.close();
+                    })
+                </script>
+            </p>
+        </div>
+
+
+        <div id="camera-stream-section">
+            <h2>Camera Stream</h2> 
+
+            Change displayed size:
+            <button type="button" onclick="toggleImageSize()" id="size-toggle">Actual</button>
+            <p />
+
+            <img id="img-stream" alt="Camera Video Stream"/>
+            <br />
+            <button type="button" onclick="refreshCameraStream()" id="refresh-camera-stream">
+                Refresh Camera Stream
+            </button>
+
+            <script>
+                // build the image link dynamically
+                let imgStreamSource = location.protocol + "//" + location.hostname + ":8091/stream.mjpg";
+                let size = "preview";
+
+                function toggleImageSize() {
+                    if (size == "actual")
+                        size = "preview";
+                    else
+                        size = "actual";
+                    setImageSize();
+                }
+
+                function setImageSize() {
+                    var imgStream = document.getElementById("img-stream");
+                    let btnToggle = document.getElementById("size-toggle");
+                    if (size == "preview") {
+                        // If changing the preview size, remember to update the
+                        // head -> style -> #img-stream.
+                        var width = 640;
+                        var height = 360;
+                        btnToggle.innerText = "Actual";
+                    } else {
+                        var width = 1920;
+                        var height = 1080;
+                        btnToggle.innerText = "Preview";
+                    }
+                    imgStream.setAttribute("width", width.toString());
+                    imgStream.setAttribute("height", height.toString());
+                }
+
+                function refreshCameraStream() {
+                    var imgStream = document.getElementById("img-stream");
+                    imgStream.src = '';
+                    // Delay setting the new src to give the browser time to drop the connection.
+                    setTimeout(function() {
+                        // Add the time to ensure the browser doesn't cache the source.
+                        imgStream.src = imgStreamSource + '?' + new Date().getTime();
+                    }, 500);
+                    setImageSize();
+                }
+
+                // Using setInterval works well if it's connected. Otherwise the
+                // section resizes too often when looking for a connection and
+                // makes the lower part of the page unbearable to use.
+                // setInterval(refreshCameraStream, 5000);
+                refreshCameraStream();
+            </script>
+        </div>
+
+
+        <div id="shutdown-section">
+            <h2>Shutdown</h2>
+
+            A safe shutdown is recommended to prevent the system's SD card from being corrupted. <p />
+
+            The following button will safely shutdown the Vanguard System (process takes up to two minutes):
+            <div id="status-shutdown">
+            </div>
+
+            To restart it after a successful shutdown, power cycle the system.
+
+            <script>
+                let shutdownStatus = document.getElementById("status-shutdown");
+                const SHUTDOWN_SECONDS = 60;
+                let remainingTime = 0;
+                let shutdownCountdownId;
+
+                const shutdownButton = document.createElement('button');
+                shutdownButton.innerHTML = 'Request Shutdown';
+                shutdownButton.addEventListener('click', async () => {
+                    const REQUEST_ACCEPTED = 202;
+                    let response;
+                    try {
+                        response = await fetch('shutdown');
+                        //response = {'status': REQUEST_ACCEPTED};
+                    } catch (e) {
+                        if (e instanceof TypeError) {
+                            shutdownStatus.append('Error sending request!');
+                            return;
+                        } else {
+                            throw e;
+                        }
+                    }
+
+                    if (response.status == REQUEST_ACCEPTED) {
+                        remainingTime = SHUTDOWN_SECONDS;
+                        advanceTimer();
+                        shutdownCountdownId = setInterval(advanceTimer, 1000);
+                    } else {
+                        shutdownStatus.append('Unexpected response: ' + response.status);
+                    }
+                });
+
+                function resetShutdownButton() {
+                    shutdownStatus.innerHTML = '';
+                    shutdownStatus.appendChild(shutdownButton);
+                }
+
+                function resetRefreshButton() {
+                    shutdownStatus.innerHTML = '<h3>You may power the system off now.<h3><button onclick="window.location.reload()">Refresh Page</button>';
+                }
+
+                function advanceTimer() {
+                    if (remainingTime <= 0) {
+                        clearInterval(shutdownCountdownId);
+                        resetRefreshButton();
+                        return;
+                    }
+                    shutdownStatus.innerHTML = '<h3>Shutdown initiated. Please wait ' + remainingTime + ' seconds before powering the system off.</h3>';
+                    remainingTime--;
+                }
+
+                resetShutdownButton();
+            </script>
+        </div>
+    </body>
+</html>

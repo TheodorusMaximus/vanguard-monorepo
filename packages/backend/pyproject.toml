@@ -1,0 +1,189 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nah"
+dynamic = ["version"]
+description = 'Methane sensing control over RESTful endpoints.'
+readme = "readme.md"
+requires-python = ">=3.9"
+#license = ""
+keywords = []
+authors = [
+  { name = "Nick Gunderson", email = "go2nick@gmail.com" },
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+  "crc",
+  "fastkml < 1.0",
+  "geojson",
+  "haversine",
+  "maverage",
+  "more_itertools",
+  "pyramid",
+  "pyserial",
+  "Rtree",
+  "sympy",
+  "trio",
+  "trio-serial",
+  "tqdm",
+  "typer",
+]
+
+[tool.hatch.version]
+path = "src/nah/__about__.py"
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "/extras",
+]
+
+[[tool.hatch.envs.all.matrix]]
+python = ["3.9", "3.10", "3.11", "3.12"]
+
+[tool.hatch.envs.default]
+dependencies = [
+  "coverage[toml]>=6.5",
+  "gps",
+  "lxml",
+  "natsort",
+  "pandas",
+  "pillow",
+  "plotly",
+  "pytest",
+  "requests",
+  "simplejson",
+  "trio-serial-windows",
+]
+python = "3.9"
+
+[tool.hatch.envs.default.scripts]
+test = "pytest {args:tests}"
+test-cov = "coverage run -m pytest {args:tests}"
+cov-report = [
+  "- coverage combine",
+  "coverage report",
+]
+cov = [
+  "test-cov",
+  "cov-report",
+]
+
+[tool.hatch.envs.camera]
+dependencies = [
+  "picamera2",
+  "pillow",
+  "simplejpeg",
+]
+
+[tool.hatch.envs.lint]
+detached = true
+dependencies = [
+  "black>=25.1.0",
+  "mypy>=1.0.0",
+  "ruff>=0.0.243",
+]
+[tool.hatch.envs.lint.scripts]
+typing = "mypy --install-types --non-interactive {args:src/nah tests}"
+style = [
+  "ruff {args:.}",
+  "black --check --diff {args:.}",
+]
+fmt = [
+  "black {args:.}",
+  "ruff --fix {args:.}",
+  "style",
+]
+all = [
+  "style",
+  "typing",
+]
+
+[tool.black]
+target-version = ["py39"]
+line-length = 100
+skip-string-normalization = true
+
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+select = [
+  "A",
+  "ARG",
+  "B",
+  "C",
+  "DTZ",
+  "E",
+  "EM",
+  "F",
+  "FBT",
+  "I",
+  "ICN",
+  "ISC",
+  "N",
+  "PLC",
+  "PLE",
+  "PLR",
+  "PLW",
+  "Q",
+  "RUF",
+  "S",
+  "T",
+  "TID",
+  "UP",
+  "W",
+  "YTT",
+]
+ignore = [
+  # Allow non-abstract empty methods in abstract base classes
+  "B027",
+  # Allow boolean positional values in function calls, like `dict.get(... True)`
+  "FBT003",
+  # Ignore checks for possible passwords
+  "S105", "S106", "S107",
+  # Ignore complexity
+  "C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915",
+]
+unfixable = [
+  # Don't touch unused imports
+  "F401",
+]
+
+[tool.ruff.isort]
+known-first-party = ["nah"]
+
+[tool.ruff.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.per-file-ignores]
+# Tests can use magic values, assertions, and relative imports
+"tests/**/*" = ["PLR2004", "S101", "TID252"]
+
+[tool.coverage.run]
+source_pkgs = ["nah", "tests"]
+branch = true
+parallel = true
+omit = [
+  "src/nah/__about__.py",
+]
+
+[tool.coverage.paths]
+nah = ["src/nah", "*/nah/src/nah"]
+tests = ["tests", "*/nah/tests"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "no cov",
+  "if __name__ == .__main__.:",
+  "if TYPE_CHECKING:",
+]

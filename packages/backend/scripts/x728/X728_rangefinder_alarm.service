@@ -1,0 +1,14 @@
+# Must have X728_beep.service enabled for this service's dependencies to be met.
+[Unit]
+Description=Catch that line crosser!
+After=X728_beep.service
+
+[Service]
+Type=simple
+User=nick
+WorkingDirectory=/home/nick/source/x728
+ExecStart=/home/nick/vanguard/.venv/bin/python -u /home/nick/source/x728/rangefinder_alarm.py
+KillSignal=SIGINT
+
+[Install]
+WantedBy=X728_beep.service

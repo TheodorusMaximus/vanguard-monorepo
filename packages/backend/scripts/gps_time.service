@@ -1,0 +1,12 @@
+[Unit]
+Description=Update the system time using GPS time.
+After=multi-user.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/nick/vanguard/update_time_gps
+Environment=PYTHONPATH="/usr/local/lib/python3/dist-packages:/home/nick/.local/lib/python3.9/site-packages"
+ExecStart=/home/nick/vanguard/.venv/bin/python -u -m nah.tools.update_time_gps
+
+[Install]
+WantedBy=multi-user.target
